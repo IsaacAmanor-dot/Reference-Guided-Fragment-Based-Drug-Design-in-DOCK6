@@ -88,7 +88,8 @@ def read_mol2(path, score):
                 (
                     key for key in (
                         "HMS_Score",
-                        "Hungarian_Matching_Score",
+                        "Hungarian_Matching_Similarity_Score",
+                    "Hungarian_Matching_Score",
                         "Hungarian_Score",
                     )
                     if key in meta

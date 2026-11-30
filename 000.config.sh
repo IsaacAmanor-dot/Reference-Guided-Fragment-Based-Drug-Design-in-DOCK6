@@ -38,7 +38,7 @@ export MAX_ROOT_SIZE=25
 export MAX_LAYER_SIZE=25
 
 export MW_CUTOFF_TYPE="hard"
-export MW_LOWER=300
+export MW_LOWER=100
 export MW_UPPER=500
 export ROTATABLE_BONDS=10
 export FORMAL_CHARGE=1
@@ -49,7 +49,7 @@ export GROW_HMS_WEIGHT=10
 export GROW_FMS_WEIGHT=10
 
 export GROW_HMS_MATCH=-5
-export GROW_HMS_RMSD=10
+export GROW_HMS_RMSD=1
 
 # Full-reference rescoring.
 export RESCORE_HMS_MATCH=-5

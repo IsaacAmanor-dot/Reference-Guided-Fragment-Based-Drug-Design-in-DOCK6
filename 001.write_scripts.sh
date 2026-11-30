@@ -180,7 +180,6 @@ skip_molecule no
 read_mol_solvation no
 calculate_rmsd no
 orient_ligand no
-descriptor_use_dynamic_reference no
 minimize_ligand no
 write_mol_solvation no
 write_orientations no
@@ -277,7 +276,7 @@ for score in ("HMS", "FMS"):
             **common,
             **growth,
             **scoring(score, "GROW"),
-            "descriptor_use_dynamic_reference":
+            "dn_use_dynamic_reference":
                 "yes" if method == "DRef" else "no",
             "dn_output_prefix": prefix,
         }
@@ -291,6 +290,9 @@ for score in ("HMS", "FMS"):
             "ligand_outfile_prefix":
                 str(results / f"Rescored_{prefix}"),
         }
+
+        if method == "DRef":
+            dn["dynamic_reference_score_type"] = score
 
         rs_combined = {
             **rs,

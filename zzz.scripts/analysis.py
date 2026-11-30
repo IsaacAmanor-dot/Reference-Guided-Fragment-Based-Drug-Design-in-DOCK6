@@ -82,6 +82,7 @@ def read_mol2(path, score):
             else:
                 candidates = [
                     "HMS_Score",
+                    "Hungarian_Matching_Similarity_Score",
                     "Hungarian_Matching_Score",
                     "Hungarian_Score",
                 ]
