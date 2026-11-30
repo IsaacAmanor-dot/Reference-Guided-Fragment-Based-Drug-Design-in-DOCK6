@@ -5,7 +5,7 @@ Comparison of Dynamic Referencing (DRef) and Whole Referencing
 for the 2GQG system.
 
 All four experiments use identical focused fragment libraries,
-nine custom anchors, combined torsional environment, and
+nine automatically selected anchors from the focused library, combined torsional environment, and
 molecular growth constraints.
 
 Completed molecules undergo two full-reference rescoring

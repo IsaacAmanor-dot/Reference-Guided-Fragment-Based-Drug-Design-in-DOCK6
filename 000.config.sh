@@ -20,7 +20,6 @@ export SCAFFOLD="${FRAG_ROOT}/2GQG_lig_fraglib_scaffold.mol2"
 export LINKER="${FRAG_ROOT}/2GQG_lig_fraglib_linker.mol2"
 export SIDECHAIN="${FRAG_ROOT}/2GQG_lig_fraglib_sidechain.mol2"
 
-export ANCHOR="${ANCHOR:-}"
 export TORENV="${FRAG_ROOT}/2GQG_combined_fraglib_torsion.dat"
 
 # Receptor and reference.

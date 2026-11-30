@@ -8,13 +8,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/000.config.sh"
     exit 1
 }
 
-[[ -n "$ANCHOR" ]] || {
-    echo "Set ANCHOR in 000.config.sh before proceeding." >&2
-    exit 1
-}
-
 for file in \
-    "$SCAFFOLD" "$LINKER" "$SIDECHAIN" "$ANCHOR" "$TORENV" \
+    "$LINKER" "$SIDECHAIN" "$TORENV" \
     "$REFERENCE" "$SPHERES" \
     "${GRID_PREFIX}.bmp" "${GRID_PREFIX}.nrg" \
     "$VDW_FILE" "$FLEX_FILE" "$FLEX_DRIVE"
@@ -25,10 +20,25 @@ do
     }
 done
 
-anchor_count=$(grep -c '^@<TRIPOS>MOLECULE' "$ANCHOR" || true)
+# The focused scaffold library may be empty.
+[[ -f "$SCAFFOLD" && -r "$SCAFFOLD" ]] || {
+    echo "Missing scaffold library: $SCAFFOLD" >&2
+    exit 1
+}
 
-[[ "$anchor_count" -eq "$N_ANCHORS" ]] || {
-    echo "Expected $N_ANCHORS anchors; found $anchor_count" >&2
+n_scaffold=$(grep -c '^@<TRIPOS>MOLECULE' "$SCAFFOLD" || true)
+n_linker=$(grep -c '^@<TRIPOS>MOLECULE' "$LINKER" || true)
+n_sidechain=$(grep -c '^@<TRIPOS>MOLECULE' "$SIDECHAIN" || true)
+
+n_fragments=$((n_scaffold + n_linker + n_sidechain))
+
+echo "Scaffolds:       $n_scaffold"
+echo "Linkers:         $n_linker"
+echo "Sidechains:      $n_sidechain"
+echo "Total fragments: $n_fragments"
+
+[[ "$n_fragments" -eq "$N_ANCHORS" ]] || {
+    echo "Expected $N_ANCHORS focused fragments; found $n_fragments" >&2
     exit 1
 }
 
@@ -85,7 +95,7 @@ common.update({
 growth = parameters("""
 conformer_search_type denovo
 dn_mode sample
-dn_user_specified_anchor yes
+dn_user_specified_anchor no
 dn_bias_torsions no
 dn_name_identifier denovo
 dn_sampling_method graph
@@ -148,7 +158,6 @@ growth.update({
     "dn_fraglib_scaffold_file": env("SCAFFOLD"),
     "dn_fraglib_linker_file": env("LINKER"),
     "dn_fraglib_sidechain_file": env("SIDECHAIN"),
-    "dn_fraglib_anchor_file": env("ANCHOR"),
     "dn_torenv_table": env("TORENV"),
     "dn_unique_anchors": env("N_ANCHORS"),
     "dn_max_grow_layers": env("N_LAYERS"),
@@ -312,7 +321,7 @@ mkdir -p "$ANALYSIS_ROOT"
 sha256sum \
     "$DOCK_BIN" \
     "$SCAFFOLD" "$LINKER" "$SIDECHAIN" \
-    "$ANCHOR" "$TORENV" "$REFERENCE" \
+    "$TORENV" "$REFERENCE" \
     "$SPHERES" \
     "${GRID_PREFIX}.bmp" "${GRID_PREFIX}.nrg" \
     "$VDW_FILE" "$FLEX_FILE" "$FLEX_DRIVE" \
