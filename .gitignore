@@ -1,0 +1,6 @@
+zzz.results/
+zzz.analysis/
+zzz.scripts/HMS/
+zzz.scripts/FMS/
+__pycache__/
+*.pyc
