@@ -326,6 +326,14 @@ def analyze(score):
                 )
             )
 
+        # I.O. Amanor: percentages refer to each method's
+        # entire generated population, not molecule counts.
+        print(
+            f"Top {percentage:g}%: "
+            f"DRef={len(selected['DRef'])}, "
+            f"WRef={len(selected['WRef'])}"
+        )
+
         tag = f"Top_{percentage:g}_Percent"
 
         write_records(
@@ -339,7 +347,7 @@ def analyze(score):
             ax,
             selected,
             score,
-            f"{score}: Top {percentage:g}%"
+            f"{score}: Top {percentage:g}% of each population"
         )
 
         save_figure(
@@ -351,7 +359,7 @@ def analyze(score):
             axes.flat[i],
             selected,
             score,
-            f"Top {percentage:g}%"
+            f"Top {percentage:g}% of each population"
         )
 
     for ax in axes.flat[len(PERCENTAGES):]:
@@ -389,7 +397,7 @@ def analyze(score):
 
     ax.boxplot(
         arrays,
-        labels=list(METHODS),
+        tick_labels=list(METHODS),
         showmeans=True,
         widths=0.45
     )
@@ -422,7 +430,7 @@ def analyze(score):
 
     ax.set_ylabel("Full-reference Tanimoto Similarity")
     ax.set_title(
-        f"Top {n_equal} by Descriptor Score"
+        f"Top {n_equal} molecules per method (equal count)"
     )
 
     ax.grid(axis="y", alpha=0.25)

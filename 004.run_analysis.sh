@@ -3,8 +3,19 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/000.config.sh"
 
-for case_name in "${CASES[@]}"; do
+# I.O. Amanor: verified Python with NumPy,
+# SciPy and Matplotlib for TAN analysis.
+ANALYSIS_PYTHON="${ANALYSIS_PYTHON:-/gpfs/home/iamanor/miniconda3/bin/python}"
 
+[[ -x "$ANALYSIS_PYTHON" ]] || {
+    echo "Python executable not found: $ANALYSIS_PYTHON" >&2
+    exit 1
+}
+
+"$ANALYSIS_PYTHON" -c \
+    "import numpy, scipy, matplotlib"
+
+for case_name in "${CASES[@]}"; do
     for marker in \
         .rescore_similarity.done \
         .rescore_combined.done \
@@ -15,17 +26,18 @@ for case_name in "${CASES[@]}"; do
             exit 1
         }
     done
-
 done
 
-python3 -c "import numpy, scipy, matplotlib"
+echo "========================================"
+echo "TAN similarity-only analysis"
+echo "========================================"
 
-echo "Running independent similarity analysis"
+"$ANALYSIS_PYTHON" "$SCRIPT_ROOT/analysis.py"
 
-python3 "$SCRIPT_ROOT/analysis.py"
+echo "========================================"
+echo "TAN combined-score analysis"
+echo "========================================"
 
-echo "Running combined rescoring analysis"
+"$ANALYSIS_PYTHON" "$SCRIPT_ROOT/analysis_combined.py"
 
-python3 "$SCRIPT_ROOT/analysis_combined.py"
-
-echo "All analyses completed."
+echo "All TAN analyses completed."

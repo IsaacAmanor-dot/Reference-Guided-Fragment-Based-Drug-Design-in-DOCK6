@@ -263,6 +263,20 @@ def summarize(records, metric, method, subset, total):
         "Max": np.max(arr),
     }
 
+def subset_label(tag):
+    # I.O. Amanor: distinguish percentages from
+    # independent equal-count molecule comparisons.
+    if tag.startswith("Top_") and tag.endswith("_Percent"):
+        percentage = tag[len("Top_"):-len("_Percent")]
+        return f"Top {percentage}% of each population"
+
+    if tag.startswith("Top_") and tag.endswith("_Molecules"):
+        count = tag[len("Top_"):-len("_Molecules")]
+        return f"Top {count} molecules (equal count)"
+
+    return tag.replace("_", " ")
+
+
 def analyze(score):
 
     output = ANALYSIS_ROOT / score / "Combined"
@@ -337,6 +351,12 @@ def analyze(score):
 
         subsets[tag] = selected
 
+        print(
+            f"Top {percentage:g}%: "
+            f"DRef={len(selected['DRef'])}, "
+            f"WRef={len(selected['WRef'])}"
+        )
+
         write_records(
             data_dir / f"{tag}.csv",
             selected,
@@ -387,7 +407,7 @@ def analyze(score):
                 ax,
                 selected,
                 metric,
-                f"{score}: {tag.replace('_', ' ')}"
+                f"{score}: {subset_label(tag)}"
             )
 
             save_figure(
@@ -403,7 +423,7 @@ def analyze(score):
             )
 
         fig.suptitle(
-            f"2GQG {score}: {tag.replace('_', ' ')} "
+            f"2GQG {score}: {subset_label(tag)} "
             "(ranked by Descriptor Score)"
         )
 
