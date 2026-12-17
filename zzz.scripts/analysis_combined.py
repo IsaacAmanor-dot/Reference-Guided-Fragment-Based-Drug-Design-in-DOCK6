@@ -81,21 +81,8 @@ def read_mol2(path, score):
 
         expect_name = False
 
-        if score == "FMS":
-            similarity_key = "Pharmacophore_Score"
-        else:
-            similarity_key = next(
-                (
-                    key for key in (
-                        "HMS_Score",
-                        "Hungarian_Matching_Similarity_Score",
-                    "Hungarian_Matching_Score",
-                        "Hungarian_Score",
-                    )
-                    if key in meta
-                ),
-                None
-            )
+        # I.O. Amanor: retain the native TAN similarity.
+        similarity_key = "Tanimoto_Score"
 
         required = [
             "Descriptor_Score",
@@ -121,12 +108,12 @@ def read_mol2(path, score):
 
         if not math.isclose(
             descriptor,
-            grid + similarity,
+            grid - similarity,
             abs_tol=0.05,
             rel_tol=0
         ):
             raise ValueError(
-                f"{path}: Descriptor Score != Grid + {score} "
+                f"{path}: Descriptor Score != Grid - {score} "
                 f"for molecule {len(records) + 1}"
             )
 
@@ -232,9 +219,18 @@ def draw_kde(ax, selected, metric, title):
             color=color,
             alpha=0.16
         )
+        ax.axvline(
+            np.median(arr), color=color,
+            linestyle="--", linewidth=1.3,
+            alpha=0.85
+        )
 
     ax.set_title(title)
-    ax.set_xlabel(metric.replace("_", " "))
+    ax.set_xlabel(
+        "Full-reference Tanimoto Similarity"
+        if metric == "TAN_Score"
+        else metric.replace("_", " ")
+    )
     ax.set_ylabel("Density")
     ax.set_ylim(bottom=0)
     ax.legend(fontsize=8, frameon=False)
@@ -472,5 +468,4 @@ def analyze(score):
 
 if __name__ == "__main__":
 
-    for score in ("HMS", "FMS"):
-        analyze(score)
+    analyze("TAN")

@@ -77,26 +77,9 @@ def read_mol2(path, score):
 
             expect_name = False
 
-            if score == "FMS":
-                similarity_key = "Pharmacophore_Score"
-            else:
-                candidates = [
-                    "HMS_Score",
-                    "Hungarian_Matching_Similarity_Score",
-                    "Hungarian_Matching_Score",
-                    "Hungarian_Score",
-                ]
-
-                similarity_key = next(
-                    (key for key in candidates if key in meta),
-                    None
-                )
-
-                if similarity_key is None:
-                    raise ValueError(
-                        f"{path}: HMS score field not found. "
-                        f"Available fields: {sorted(meta)}"
-                    )
+            # I.O. Amanor: use the native unweighted
+            # Tanimoto coefficient from the MOL2 header.
+            similarity_key = "Tanimoto_Score"
 
             required = ["Descriptor_Score", similarity_key]
 
@@ -113,7 +96,7 @@ def read_mol2(path, score):
 
             grid = None
 
-            expected = similarity
+            expected = -similarity
 
             values = [descriptor, similarity]
 
@@ -248,9 +231,14 @@ def draw_kde(ax, selected, score, title):
             color=color,
             alpha=0.16
         )
+        ax.axvline(
+            np.median(arr), color=color,
+            linestyle="--", linewidth=1.3,
+            alpha=0.85
+        )
 
     ax.set_title(title)
-    ax.set_xlabel(f"Full-reference {score} Score")
+    ax.set_xlabel("Full-reference Tanimoto Similarity")
     ax.set_ylabel("Density")
     ax.set_ylim(bottom=0)
     ax.legend(fontsize=8, frameon=False)
@@ -432,7 +420,7 @@ def analyze(score):
             )
         )
 
-    ax.set_ylabel(f"Full-reference {score} Score")
+    ax.set_ylabel("Full-reference Tanimoto Similarity")
     ax.set_title(
         f"Top {n_equal} by Descriptor Score"
     )
@@ -463,5 +451,4 @@ def analyze(score):
     print(f"Analysis completed: {output}")
 
 if __name__ == "__main__":
-    for score in ("HMS", "FMS"):
-        analyze(score)
+    analyze("TAN")

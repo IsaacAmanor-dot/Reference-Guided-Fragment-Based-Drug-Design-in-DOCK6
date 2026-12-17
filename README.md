@@ -1,60 +1,58 @@
-# DOCK6.14 Dynamic Referencing Benchmark
+# TAN-DRef versus TAN-WRef Benchmark in DOCK6.14
 
-Comparison of Dynamic Referencing (DRef) and Whole Referencing
-(WRef) during HMS- and FMS-guided de novo molecular design
-for the 2GQG system.
+I.O. Amanor — December 17, 2026
 
-All four experiments use identical focused fragment libraries,
-nine automatically selected anchors from the focused library, combined torsional environment, and
-molecular growth constraints.
+## Objective
 
-Completed molecules undergo two full-reference rescoring
-calculations without dynamic referencing or minimization:
+Evaluate reference-guided de novo molecular growth using
+fingerprint Tanimoto similarity for PDB 2GQG.
 
-- Similarity-only: HMS or FMS.
-- Combined: Grid + HMS or Grid + FMS, with unit weights.
+The experimental groups are:
 
-## Directories
+- TAN/DRef: layer-specific partial-reference selection.
+- TAN/WRef: fixed complete-reference scoring.
 
-- zzz.scripts: Generated DOCK inputs and analysis scripts.
-- zzz.results: Molecular outputs, growth trees and logs.
-- zzz.analysis: Score tables, distributions and statistics.
+Both groups use the same receptor, focused fragment library,
+nine anchors, growth constraints, and scoring weights.
 
-## Execution
+## Growth scoring
 
-Run all commands from the project root.
+Descriptor Score = Grid Score - 10 * Tanimoto
 
-Initialize and generate inputs:
+## Full-reference rescoring
+
+Similarity-only: Descriptor Score = -1 * Tanimoto
+
+Combined: Descriptor Score = Grid Score - Tanimoto
+
+Both rescoring modes use the same complete ligand reference.
+No dynamic referencing or minimization is used in rescoring.
+
+## Workflow
+
+Run from the experiment root:
 
     source 000.config.sh
     bash 001.write_scripts.sh
-
-Submit de novo calculations:
-
     bash 005.submit.sh
-
-Monitor progress:
-
     bash 006.check_progress.sh
 
-After de novo completion, run rescoring on a compute node:
+After de novo completion, rescore on a compute node:
 
     bash 003_Rescoring.sh
-
-Run the comparative analysis:
-
     bash 004.run_analysis.sh
 
 ## Analysis
 
-Similarity-only rescoring compares HMS and FMS independently
-of Grid Score.
+DRef is blue; WRef is red.
 
-Combined rescoring compares Grid Score, Descriptor Score,
-and the respective similarity score for molecules ranked
-by the combined Descriptor Score.
+Percentile analyses use 5, 10, ..., 100 percent of each
+method's own ranked molecules.
 
-Both analyses include percentage-based KDE plots,
-equal-count selections, and summary statistics.
+Similarity-only data are ranked by -Tanimoto, so higher
+native Tanimoto similarity receives better rank.
 
-All experimental settings are maintained in 000.config.sh.
+Combined data are ranked by Grid - Tanimoto.
+
+Outputs include KDE plots, CSV tables, equal-count comparisons,
+and summary statistics in zzz.analysis/TAN.

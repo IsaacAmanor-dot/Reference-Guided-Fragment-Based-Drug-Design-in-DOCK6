@@ -45,30 +45,17 @@ export FORMAL_CHARGE=1
 
 # Growth scoring.
 export GROW_GRID_WEIGHT=1
-export GROW_HMS_WEIGHT=10
-export GROW_FMS_WEIGHT=10
+export GROW_TAN_WEIGHT=-10
 
-export GROW_HMS_MATCH=-5
-export GROW_HMS_RMSD=1
 
 # Full-reference rescoring.
-export RESCORE_HMS_MATCH=-5
-export RESCORE_HMS_RMSD=1
 
 export RESCORE_GRID_WEIGHT=1
-export RESCORE_HMS_WEIGHT=1
-export RESCORE_FMS_WEIGHT=1
-
-# FMS parameters.
-export FMS_COMPARE_TYPE="overlap"
-export FMS_MATCH_RATE_WEIGHT=5.0
-export FMS_MATCH_DIST_CUTOFF=1.0
-export FMS_MATCH_PROJ_CUTOFF=0.7071
-export FMS_MAX_SCORE=20
+export RESCORE_TAN_WEIGHT=-1
 
 # Analysis.
 export RANDOM_SEED=0
-export TOP_PERCENTAGES="1 5 10 20 25 50 100"
+export TOP_PERCENTAGES="$(seq -s " " 5 5 100)"
 export N_TOP=50
 
 # SLURM configuration.
@@ -76,9 +63,9 @@ export PARTITION="rn-long-40core"
 export WALLTIME="4-00:00:00"
 export MODULE_SETUP="gcc-stack"
 
-SCORES=(HMS FMS)
+SCORES=(TAN)
 METHODS=(DRef WRef)
-CASES=(HMS/DRef HMS/WRef FMS/DRef FMS/WRef)
+CASES=(TAN/DRef TAN/WRef)
 
 initialize_directories() {
 
