@@ -228,7 +228,7 @@ def draw_kde(ax, selected, metric, title):
     ax.set_title(title)
     ax.set_xlabel(
         "Full-reference Tanimoto Similarity"
-        if metric == "TAN_Score"
+        if metric in ("TAN_m50_Score", "TAN_m100_Score")
         else metric.replace("_", " ")
     )
     ax.set_ylabel("Density")
@@ -488,4 +488,6 @@ def analyze(score):
 
 if __name__ == "__main__":
 
-    analyze("TAN")
+    # I.O. Amanor: analyze each TAN weight independently.
+    for score in ("TAN_m50", "TAN_m100"):
+        analyze(score)

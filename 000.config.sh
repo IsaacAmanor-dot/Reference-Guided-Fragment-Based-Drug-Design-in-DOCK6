@@ -45,7 +45,9 @@ export FORMAL_CHARGE=1
 
 # Growth scoring.
 export GROW_GRID_WEIGHT=1
-export GROW_TAN_WEIGHT=-10
+# I.O. Amanor: TAN weight-sensitivity experiment.
+export GROW_TAN_WEIGHT_M50=-50
+export GROW_TAN_WEIGHT_M100=-100
 
 
 # Full-reference rescoring.
@@ -63,9 +65,14 @@ export PARTITION="rn-long-40core"
 export WALLTIME="4-00:00:00"
 export MODULE_SETUP="gcc-stack"
 
-SCORES=(TAN)
+SCORES=(TAN_m50 TAN_m100)
 METHODS=(DRef WRef)
-CASES=(TAN/DRef TAN/WRef)
+CASES=(
+    TAN_m50/DRef
+    TAN_m50/WRef
+    TAN_m100/DRef
+    TAN_m100/WRef
+)
 
 initialize_directories() {
 

@@ -459,4 +459,6 @@ def analyze(score):
     print(f"Analysis completed: {output}")
 
 if __name__ == "__main__":
-    analyze("TAN")
+    # I.O. Amanor: analyze each TAN weight independently.
+    for score in ("TAN_m50", "TAN_m100"):
+        analyze(score)

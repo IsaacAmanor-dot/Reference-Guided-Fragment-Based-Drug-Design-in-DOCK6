@@ -1,9 +1,9 @@
 #!/bin/bash
-#SBATCH --job-name=TAN_DRef
+#SBATCH --job-name=TAN_Weights
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
-#SBATCH --array=1-2
+#SBATCH --array=1-4
 #SBATCH --partition=rn-long-40core
 #SBATCH --time=4-00:00:00
 

@@ -153,7 +153,7 @@ fi
 for case_name in "${selected_cases[@]}"; do
 
     case "$case_name" in
-        TAN/DRef|TAN/WRef)
+        TAN_m50/DRef|TAN_m50/WRef|TAN_m100/DRef|TAN_m100/WRef)
             ;;
         *)
             echo "Invalid experiment: $case_name" >&2

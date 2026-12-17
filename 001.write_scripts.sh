@@ -253,7 +253,7 @@ def scoring(score, stage, combined=False):
         })
 
 
-    elif score == "TAN":
+    elif score in ("TAN_m50", "TAN_m100"):
         # I.O. Amanor: use native fingerprint Tanimoto
         # with a negative weight for score minimization.
         settings.update({
@@ -261,7 +261,13 @@ def scoring(score, stage, combined=False):
             "descriptor_fingerprint_ref_filename":
                 env("REFERENCE"),
             "descriptor_weight_fingerprint_tanimoto":
-                env(f"{stage}_TAN_WEIGHT"),
+                (
+                    env("GROW_TAN_WEIGHT_M50")
+                    if stage == "GROW" and score == "TAN_m50"
+                    else env("GROW_TAN_WEIGHT_M100")
+                    if stage == "GROW"
+                    else env("RESCORE_TAN_WEIGHT")
+                ),
         })
 
     return settings
@@ -273,7 +279,7 @@ def write_input(path, settings):
 
 planned = []
 
-for score in ("TAN",):
+for score in ("TAN_m50", "TAN_m100"):
     for method in ("DRef", "WRef"):
 
         scripts = Path(env("INPUT_ROOT")) / score / method
@@ -304,7 +310,7 @@ for score in ("TAN",):
         }
 
         if method == "DRef":
-            dn["dynamic_reference_score_type"] = score
+            dn["dynamic_reference_score_type"] = "TAN"
 
         rs_combined = {
             **rs,
@@ -327,7 +333,7 @@ for path, settings in planned:
     write_input(path, settings)
     print(f"Generated: {path}")
 
-print("All six TAN input files generated.")
+print("All twelve TAN input files generated.")
 PY
 
 mkdir -p "$ANALYSIS_ROOT"
