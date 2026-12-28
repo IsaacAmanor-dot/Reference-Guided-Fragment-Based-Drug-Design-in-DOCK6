@@ -57,7 +57,7 @@ if [[ -f "$jobfile" ]]; then
 
 fi
 
-job=$(sbatch --parsable \
+job=$(sbatch --parsable --export=NONE \
     --chdir="$ROOT" \
     --job-name=DRef_MultiGrid \
     --partition="$PARTITION" \

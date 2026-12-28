@@ -130,9 +130,9 @@ export TOP_N=50
 export TOP_PERCENTAGES="10 15 20 25 30 35 40 45 50 60 70 80 90 100"
 
 # Slurm settings.
-export PARTITION=hbm-1tb-long-96core
+export PARTITION=long-40core
 export WALLTIME=2-00:00:00
-export ARRAY_CONCURRENCY=1
+export ARRAY_CONCURRENCY=3
 export CPUS_PER_TASK=1
 export MODULE_SETUP=gcc-stack
 export AUTO_RESCORE=yes

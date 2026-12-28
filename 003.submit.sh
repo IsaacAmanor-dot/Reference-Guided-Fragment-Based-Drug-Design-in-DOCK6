@@ -55,7 +55,7 @@ if [[ "$n" == 0 ]]; then
     exit 0
 fi
 
-job=$(sbatch --parsable \
+job=$(sbatch --parsable --export=NONE \
     --chdir="$ROOT" \
     --job-name=Full_DRef \
     --partition="$PARTITION" \
