@@ -1,60 +1,85 @@
-# DOCK6.14 Dynamic Referencing Benchmark
+# DOCK6 Dynamic Referencing Benchmark
 
-Comparison of Dynamic Referencing (DRef) and Whole Referencing
-(WRef) during HMS- and FMS-guided de novo molecular design
-for the 2GQG system.
+This workflow benchmarks dynamic-reference and whole-reference
+de novo molecular construction using the same receptor system,
+focused fragment libraries, combined torsional environment,
+and molecular growth settings.
 
-All four experiments use identical focused fragment libraries,
-nine automatically selected anchors from the focused library, combined torsional environment, and
-molecular growth constraints.
+## Scoring functions
 
-Completed molecules undergo two full-reference rescoring
-calculations without dynamic referencing or minimization:
+- Hungarian Matching Similarity (HMS)
+- Pharmacophore Matching Similarity (FMS)
+- Tanimoto Similarity (TAN)
+- Volume Overlap Score (VOS)
+- Cartesian Footprint Similarity (FPS)
+- Multigrid Footprint Similarity (FPS)
 
-- Similarity-only: HMS or FMS.
-- Combined: Grid + HMS or Grid + FMS, with unit weights.
+The focused fragment library is counted automatically to
+determine the number of seeded anchors.
 
-## Directories
-
-- zzz.scripts: Generated DOCK inputs and analysis scripts.
-- zzz.results: Molecular outputs, growth trees and logs.
-- zzz.analysis: Score tables, distributions and statistics.
+The Cartesian FPS configuration uses native continuous
+receptor interaction energy. The multigrid configuration
+uses native multigrid interaction energy and footprint scoring.
 
 ## Execution
 
-Run all commands from the project root.
+All experimental settings are defined in 000.configurations.sh.
 
-Initialize and generate inputs:
-
-    source 000.config.sh
-    bash 001.write_scripts.sh
-
-Submit de novo calculations:
-
-    bash 005.submit.sh
-
-Monitor progress:
-
+    bash 001.generate_multigrids.sh
+    # Wait for successful multigrid generation.
+    bash 002.setup.sh
+    bash 003.submit.sh
     bash 006.check_progress.sh
+    bash 005.run_analysis.sh
 
-After de novo completion, run rescoring on a compute node:
+Each Slurm array task executes DRef and WRef for one scoring
+variant, followed by full-reference rescoring.
 
-    bash 003_Rescoring.sh
+Only one array task is active at a time by default.
 
-Run the comparative analysis:
+FPS Multigrid uses a validated 20-component grid cache.
 
-    bash 004.run_analysis.sh
+To execute the other five variants before preparing those grids:
 
-## Analysis
+    SCORES="HMS FMS TAN VOS FPS_Cartesian" bash 002.setup.sh
 
-Similarity-only rescoring compares HMS and FMS independently
-of Grid Score.
+## Output
 
-Combined rescoring compares Grid Score, Descriptor Score,
-and the respective similarity score for molecules ranked
-by the combined Descriptor Score.
+Generated inputs, completed molecules, growth trees,
+partial references, and rescoring results are stored under:
 
-Both analyses include percentage-based KDE plots,
-equal-count selections, and summary statistics.
+    zzz.results/{DRef,WRef}/<scoring_function>/
 
-All experimental settings are maintained in 000.config.sh.
+Analysis results are stored under zzz.analysis.
+
+Similarity-only analysis ranks molecules using the native
+similarity metric. Combined analysis ranks molecules using
+the descriptor score.
+
+Top-molecule and percentile KDE distributions are produced
+for both methods. Input checksums preserve experiment provenance.
+
+Generated results are excluded from Git version control.
+
+
+## Multigrid preparation
+
+Multigrid preparation adapts the existing workflow from
+Mult-Grid-Generation-in-Dock6 and FPS-Islands-Clustering-Experiments.
+
+One grid per receptor residue is generated using the native DOCK6
+multigrid utilities. The final remainder includes exactly one residue.
+
+Grid geometry matches the existing whole-receptor grid. Energy
+exponents and dielectric settings follow the Cartesian FPS
+configuration. Every grid pair is validated and checksummed before
+publication.
+
+Run 001.generate_multigrids.sh and wait for successful completion
+before running 002.setup.sh.
+
+Grid prefixes and component counts are identified automatically.
+
+Both DRef and WRef share the same generated multigrid files.
+
+The multigrid cache uses 19 reference-ranked residues and one remainder grid.

@@ -1,6 +1,6 @@
+zzz.inputs/
 zzz.results/
 zzz.analysis/
-zzz.scripts/HMS/
-zzz.scripts/FMS/
+zzz.scripts/cases.txt
 __pycache__/
 *.pyc
