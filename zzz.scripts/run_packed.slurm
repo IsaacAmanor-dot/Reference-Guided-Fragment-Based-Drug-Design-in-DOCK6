@@ -28,7 +28,19 @@ echo "Workers: $SLURM_NTASKS"
 echo "Action: $action"
 echo "Started: $(date)"
 
-srun \
+# Preserve Slurm access after module purge.
+SRUN="/cm/shared/apps/slurm/current/bin/srun"
+
+[[ -x "$SRUN" ]] || {
+    echo "Missing Slurm executable: $SRUN" >&2
+    exit 1
+}
+
+export PATH="$(dirname "$SRUN"):$PATH"
+
+"$SRUN" --version
+
+"$SRUN" \
     --mpi=none \
     --ntasks="$SLURM_NTASKS" \
     --cpus-per-task="$CPUS_PER_TASK" \
