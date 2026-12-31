@@ -49,8 +49,16 @@ run_dock() {
     [[ ! -e "$output.dockout" ]]
     [[ ! -e "$output.stdout.log" ]]
 
+    # DOCK rewrites its input parameter file.
+    local execution_input="${output}.in"
+
+    [[ ! -e "$execution_input" ]]
+
+    cp -- "$input" "$execution_input"
+    chmod u+w "$execution_input"
+
     "$DOCK_BIN" \
-        -i "$input" \
+        -i "$execution_input" \
         -o "$output.dockout" \
         > "$output.stdout.log" 2>&1
 
