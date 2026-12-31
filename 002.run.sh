@@ -60,7 +60,6 @@ fi
 
 queue=$(mktemp -d "$RESULT_ROOT/slurm_logs/queue.XXXXXXXX")
 
-printf '0\n' > "$queue/next"
 
 touch "$queue/tasks.tsv"
 
@@ -164,8 +163,8 @@ job=$(sbatch --parsable \
     --partition="$PARTITION" \
     --time="$WALLTIME" \
     --nodes=1 \
-    --ntasks="$slots" \
-    --cpus-per-task="$CPUS_PER_TASK" \
+    --ntasks=1 \
+    --cpus-per-task="$slots" \
     --hint=nomultithread \
     --exclusive \
     --mem=0 \
