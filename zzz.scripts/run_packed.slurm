@@ -38,7 +38,8 @@ awk '
     END {exit bad}
 ' "$queue/tasks.tsv"
 
-available=$(nproc)
+# Determine available CPUs independently of OpenMP settings.
+available=$("$ANALYSIS_PYTHON" -c 'import os; print(len(os.sched_getaffinity(0)))')
 
 if [[ "$available" -lt "$workers" ]]; then
     echo "Insufficient available CPUs: $available" >&2
