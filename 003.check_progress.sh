@@ -12,6 +12,8 @@ rescore_done=0
 rescore_running=0
 rescore_failed=0
 molecules=0
+live_molecules=0
+unvalidated_molecules=0
 
 active=$(squeue -h -u "$USER" -o '%A')
 
@@ -26,7 +28,7 @@ is_running() {
 }
 
 printf "%-8s %-8s %-8s %-12s %-12s %12s\n" \
-    System Score Method Denovo Rescoring Molecules
+    System Score Method Denovo Rescoring MOL2_Records
 
 for system in $SYSTEMS; do
     for score in $SCORES; do
@@ -58,6 +60,31 @@ for system in $SYSTEMS; do
 
                 dn=FAILED
                 denovo_failed=$((denovo_failed + 1))
+
+            fi
+
+            # Count records written during molecular growth.
+            prefix=DRef_ON
+            [[ "$method" == DRef ]] || prefix=WRef_OFF
+
+            completed="$dir/${prefix}.completed.denovo_build.mol2"
+
+            if [[ "$dn" != DONE && -f "$completed" ]]; then
+
+                n=$(awk '
+                    /^@<TRIPOS>MOLECULE[[:space:]]*$/ {n++}
+                    END {print n+0}
+                ' "$completed")
+
+                if [[ "$dn" == RUNNING ]]; then
+
+                    live_molecules=$((live_molecules + n))
+
+                else
+
+                    unvalidated_molecules=$((unvalidated_molecules + n))
+
+                fi
 
             fi
 
@@ -98,7 +125,10 @@ echo "De novo failed/interrupted: $denovo_failed"
 echo "Rescoring cases completed:  $rescore_done"
 echo "Rescoring cases running:    $rescore_running"
 echo "Rescoring cases failed:     $rescore_failed"
-echo "Total completed molecules:  $molecules"
+echo "Molecules from finished runs:   $molecules"
+echo "Records from running cases:     $live_molecules"
+echo "Records from unfinished cases:  $unvalidated_molecules"
+echo "Total MOL2 records written:     $((molecules + live_molecules + unvalidated_molecules))"
 
 echo
 squeue -u "$USER"
