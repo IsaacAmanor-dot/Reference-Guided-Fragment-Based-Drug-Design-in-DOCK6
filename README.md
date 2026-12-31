@@ -1,85 +1,59 @@
-# DOCK6 Dynamic Referencing Benchmark
+# Multi-System Dynamic Referencing Benchmark in DOCK6.14
 
-This workflow benchmarks dynamic-reference and whole-reference
-de novo molecular construction using the same receptor system,
-focused fragment libraries, combined torsional environment,
-and molecular growth settings.
+I.O. Amanor
 
-## Scoring functions
+## Objective
 
-- Hungarian Matching Similarity (HMS)
-- Pharmacophore Matching Similarity (FMS)
-- Tanimoto Similarity (TAN)
-- Volume Overlap Score (VOS)
-- Cartesian Footprint Similarity (FPS)
-- Multigrid Footprint Similarity (FPS)
+Benchmark dynamic-reference (DRef) and whole-reference (WRef)
+de novo molecular construction across 24 protein-ligand systems
+using HMS, FMS and Volume Overlap.
 
-The focused fragment library is counted automatically to
-determine the number of seeded anchors.
+## Experimental design
 
-The Cartesian FPS configuration uses native continuous
-receptor interaction energy. The multigrid configuration
-uses native multigrid interaction energy and footprint scoring.
+- 24 reference-specific focused fragment libraries.
+- Focused and generic torsional environments combined.
+- System-specific numbers of requested anchors.
+- Molecular weight lower bound: 200 Da.
+- Molecular weight upper bound: reference MW + 50 Da.
+- Nine maximum growth layers.
+- Growth and completed-molecule growth trees retained.
+- 144 de novo calculations.
+- 432 full-reference rescoring calculations.
+
+Growth scoring combines Grid and the respective similarity
+function. Rescoring uses similarity-only, Grid plus similarity,
+and Tanimoto similarity with unit-magnitude weights.
 
 ## Execution
 
-All experimental settings are defined in 000.configurations.sh.
+Run from the project root:
 
-    bash 001.generate_multigrids.sh
-    # Wait for successful multigrid generation.
-    bash 002.setup.sh
-    bash 003.submit.sh
-    bash 006.check_progress.sh
-    bash 005.run_analysis.sh
+    source 000.configuration.sh
+    bash 001.prepare.sh all
+    bash 002.run.sh denovo 96
+    bash 003.check_progress.sh
 
-Each Slurm array task executes DRef and WRef for one scoring
-variant, followed by full-reference rescoring.
+After de novo completion:
 
-Only one array task is active at a time by default.
+    bash 002.run.sh rescore 96
 
-FPS Multigrid uses a validated 20-component grid cache.
+Each DOCK calculation is serial. Independent calculations
+are dynamically assigned to workers on an exclusive HBM node.
 
-To execute the other five variants before preparing those grids:
+## Analysis
 
-    SCORES="HMS FMS TAN VOS FPS_Cartesian" bash 002.setup.sh
+Individual system and combined population analyses will use
+full-reference rescoring, matched molecule identifiers and
+kernel density estimation.
 
-## Output
+The combined analysis will compare up to 100 molecules per
+system and method, selected by the respective similarity score.
 
-Generated inputs, completed molecules, growth trees,
-partial references, and rescoring results are stored under:
+## Directories
 
-    zzz.results/{DRef,WRef}/<scoring_function>/
+- zzz.scripts: Workflow programs and generated inputs.
+- zzz.library: Reference-specific fragment libraries.
+- zzz.results: De novo and rescoring outputs.
+- zzz.analysis: Preparation and benchmarking analyses.
 
-Analysis results are stored under zzz.analysis.
-
-Similarity-only analysis ranks molecules using the native
-similarity metric. Combined analysis ranks molecules using
-the descriptor score.
-
-Top-molecule and percentile KDE distributions are produced
-for both methods. Input checksums preserve experiment provenance.
-
-Generated results are excluded from Git version control.
-
-
-## Multigrid preparation
-
-Multigrid preparation adapts the existing workflow from
-Mult-Grid-Generation-in-Dock6 and FPS-Islands-Clustering-Experiments.
-
-One grid per receptor residue is generated using the native DOCK6
-multigrid utilities. The final remainder includes exactly one residue.
-
-Grid geometry matches the existing whole-receptor grid. Energy
-exponents and dielectric settings follow the Cartesian FPS
-configuration. Every grid pair is validated and checksummed before
-publication.
-
-Run 001.generate_multigrids.sh and wait for successful completion
-before running 002.setup.sh.
-
-Grid prefixes and component counts are identified automatically.
-
-Both DRef and WRef share the same generated multigrid files.
-
-The multigrid cache uses 19 reference-ranked residues and one remainder grid.
+Generated data are excluded from version control.

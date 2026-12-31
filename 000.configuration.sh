@@ -3,35 +3,15 @@
 export ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 
 export SCRIPT_ROOT="$ROOT/zzz.scripts"
-export INPUT_ROOT="$ROOT/zzz.inputs"
+export LIBRARY_ROOT="$ROOT/zzz.library"
 export RESULT_ROOT="$ROOT/zzz.results"
 export ANALYSIS_ROOT="$ROOT/zzz.analysis"
+export INPUT_ROOT="$SCRIPT_ROOT/inputs"
 
-# Receptor system and DOCK6 installation.
-export SYSTEM=2GQG
-
-export DOCK_ROOT="$ROOT/../005_DRef_with_FPS_integrated_26_12_2026/dock6_dev"
+# DOCK installation.
+export DOCK_ROOT=/gpfs/projects/rizzo/iamanor/Collaborations/Carissa/005_DRef_with_FPS_integrated_26_12_2026/dock6_dev
 export DOCK_BIN="$DOCK_ROOT/bin/dock6"
 export PARAM_ROOT="$DOCK_ROOT/parameters"
-
-export FRAG_ROOT="$ROOT/../2GQG_Fragment_Library"
-export SYS_ROOT="$ROOT/../../../Systems_and_Library_Files/001_Systems_Files/002_DRef_Systems/$SYSTEM"
-
-export ANALYSIS_PYTHON="${ANALYSIS_PYTHON:-$HOME/miniconda3/bin/python}"
-
-# Focused fragment libraries.
-export SCAFFOLD="$FRAG_ROOT/${SYSTEM}_lig_fraglib_scaffold.mol2"
-export LINKER="$FRAG_ROOT/${SYSTEM}_lig_fraglib_linker.mol2"
-export SIDECHAIN="$FRAG_ROOT/${SYSTEM}_lig_fraglib_sidechain.mol2"
-
-# Combined torsional environment.
-export TORENV="$FRAG_ROOT/${SYSTEM}_combined_fraglib_torsion.dat"
-
-# Reference and receptor files.
-export REFERENCE="$SYS_ROOT/$SYSTEM.lig.am1bcc.mol2"
-export RECEPTOR="$SYS_ROOT/$SYSTEM.rec.clean.mol2"
-export SPHERES="$SYS_ROOT/$SYSTEM.rec.clust.close.sph"
-export GRID_PREFIX="$SYS_ROOT/$SYSTEM.rec"
 
 export VDW_FILE="$PARAM_ROOT/vdw_de_novo.defn"
 export FLEX_FILE="$PARAM_ROOT/flex.defn"
@@ -39,103 +19,87 @@ export FLEX_DRIVE="$PARAM_ROOT/flex_drive.tbl"
 export PH4_FILE="$PARAM_ROOT/ph4.defn"
 export CHEM_FILE="$PARAM_ROOT/chem.defn"
 
-# Multigrid component prefixes, separated by spaces.
-# Every prefix requires a corresponding BMP and NRG file.
-# Per-residue multigrid generation.
-export MG_ROOT="$INPUT_ROOT/$SYSTEM/Multigrids"
-export MG_BOX="$SYS_ROOT/box.pdb"
+export ANALYSIS_PYTHON="/gpfs/home/iamanor/miniconda3/bin/python"
 
-export MG_GRID_BIN="$DOCK_ROOT/bin/grid"
-export MG_NATIVE="$DOCK_ROOT/bin/multigrid_fp_gen.py"
-export MG_MOL2="$DOCK_ROOT/bin/mol2.py"
+# Prepared receptor systems and generic torsional environment.
+export SYS_ROOT="/gpfs/projects/rizzo/iamanor/Systems_and_Library_Files/002_DRef_Systems"
 
-[[ -f "$MG_NATIVE" ]] || export MG_NATIVE="$DOCK_ROOT/src/accessories/multigrid_fp_gen.py"
-[[ -f "$MG_MOL2" ]] || export MG_MOL2="$DOCK_ROOT/src/accessories/mol2.py"
+export GENERIC_LIBRARY_ROOT="/gpfs/projects/rizzo/iamanor/Systems_and_Library_Files/003_Libraries/DOCK_DN_Generic_Library/DOCK6.13_Library"
 
-export MG_VDW_FILE="$VDW_FILE"
-# Reference-based residue selection.
-export MG_COMPONENT_COUNT=20
-export MG_IMPORTANCE_VDW_WEIGHT=1
-export MG_IMPORTANCE_ES_WEIGHT=1
-export MG_IMPORTANCE_HB_WEIGHT=0
-export MG_GRID_SPACING=auto
-export MG_CUTOFF=9999
-export MG_BUMP_OVERLAP=0.75
+export GENERIC_TORENV="$GENERIC_LIBRARY_ROOT/fraglib_torenv.dat"
 
-export MG_WALLTIME=1-00:00:00
+export SYSTEMS="1EQH 1EVE 1HWI 1HXB 1IEP 1M17 1O86 1S19 1T3R 1T46 1X70 1XMU 2GQG 2P16 2Y04 3CKZ 3IK3 4P6W 4WMZ 4XE0 5ZV2 6HLO 6ME2 7CMU"
 
-export SCORES="${SCORES:-HMS FMS TAN VOS FPS_Cartesian FPS_Multigrid}"
+export SCORES="HMS FMS VOL"
+export METHODS="DRef WRef"
 
-# Molecular growth settings.
-# Number of anchors is determined automatically.
+# Fragment generation.
+export FRAGMENT_FREQ_CUTOFF=1
+export FRAGMENT_SORT_METHOD=freq
+export FRAGMENT_TRANS_ORIGIN=no
+
+# Molecular growth.
 export N_LAYERS=9
 export MAX_ROOT_SIZE=25
 export MAX_LAYER_SIZE=25
 
 export MW_CUTOFF_TYPE=hard
-export MW_LOWER=100
-export MW_UPPER=500
+export MW_LOWER=200
+export MW_UPPER_MARGIN=50
+
 export ROTATABLE_BONDS=10
 export FORMAL_CHARGE=1
 export RANDOM_SEED=0
 
-# Growth scoring weights.
+# Growth weights.
 export GROW_GRID_WEIGHT=1
 export GROW_HMS_WEIGHT=10
 export GROW_FMS_WEIGHT=10
-export GROW_TAN_WEIGHT=-10
-export GROW_VOS_WEIGHT=-10
+export GROW_VOL_WEIGHT=-10
 
-# HMS configuration.
+# HMS parameters.
 export HMS_MATCH=-5
 export HMS_RMSD=1
 
-# FMS configuration.
+# FMS parameters.
 export FMS_COMPARE=overlap
 export FMS_RATE=5.0
 export FMS_DIST=1.0
 export FMS_PROJ=0.7071
 export FMS_MAX=20
 
-# FPS configuration.
-export FPS_COMPARE=Euclidean
-export FPS_NORMALIZE=no
-
-export FPS_VDW=1
-export FPS_ES=1
-export FPS_HB=0
-
-export GROW_FPS_CART_WEIGHT=1
-export GROW_FPS_MG_WEIGHT=1
-
-# Receptor interaction parameters.
-export DIEL=4.0
-export USE_DDD=yes
-export ATT_EXP=6
-export REP_EXP=12
+# Grid and volume overlap parameters.
 export REP_RAD_SCALE=1
-
 export ENERGY_VDW=1
 export ENERGY_ES=1
+export VOL_OVERLAP_METHOD=analytical
 
 # Full-reference rescoring weights.
 export RESCORE_GRID_WEIGHT=1
 export RESCORE_HMS_WEIGHT=1
 export RESCORE_FMS_WEIGHT=1
+export RESCORE_VOL_WEIGHT=-1
 export RESCORE_TAN_WEIGHT=-1
-export RESCORE_VOS_WEIGHT=-1
 
-# Analysis settings.
-export TOP_N=50
-export TOP_PERCENTAGES="10 15 20 25 30 35 40 45 50 60 70 80 90 100"
+# Analysis.
+export TOP_N=100
+export TOP_PERCENTAGES="$(seq -s ' ' 5 5 100)"
 
-# Slurm settings.
-export PARTITION=long-40core
-export WALLTIME=2-00:00:00
+# Slurm.
+export PARTITION="hbm-1tb-long-96core"
+export WALLTIME="2-00:00:00"
 export ARRAY_CONCURRENCY=3
 export CPUS_PER_TASK=1
 export MODULE_SETUP=gcc-stack
-export AUTO_RESCORE=yes
+
+mkdir -p \
+    "$SCRIPT_ROOT" \
+    "$INPUT_ROOT" \
+    "$LIBRARY_ROOT" \
+    "$RESULT_ROOT/slurm_logs" \
+    "$ANALYSIS_ROOT/Preparation" \
+    "$ANALYSIS_ROOT/Individual" \
+    "$ANALYSIS_ROOT/Combined"
 
 export COMMON_PARAMS="$(cat <<'DOCK_PARAMS'
 use_database_filter no

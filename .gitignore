@@ -1,6 +1,8 @@
-zzz.inputs/
+zzz.library/
 zzz.results/
 zzz.analysis/
-zzz.scripts/cases.txt
+zzz.scripts/inputs/
+zzz.scripts/tasks*.tsv/
+zzz.scripts/tasks*.tsv
 __pycache__/
 *.pyc
