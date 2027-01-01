@@ -13,4 +13,12 @@ export MKL_NUM_THREADS=1
 
 "$ANALYSIS_PYTHON" -c "import numpy, pandas, scipy, matplotlib"
 
-"$ANALYSIS_PYTHON" "$SCRIPT_ROOT/analysis.py" "$@"
+if [[ "${1:-}" == "heatmaps" ]]; then
+
+    "$ANALYSIS_PYTHON" "$SCRIPT_ROOT/heatmaps.py"
+
+else
+
+    "$ANALYSIS_PYTHON" "$SCRIPT_ROOT/analysis.py" "$@"
+
+fi

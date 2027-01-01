@@ -60,12 +60,12 @@ STAGES = (
 )
 
 COLORS = {
-    "DRef": "#d64c88",
-    "WRef": "#2457bf",
+    "DRef": "#0000ff",
+    "WRef": "#ff0000",
 }
 
 STYLES = {
-    "DRef": ":",
+    "DRef": "-",
     "WRef": "-",
 }
 
@@ -339,7 +339,7 @@ def concatenate(frames):
 def rank(data, ranking, score):
 
     ascending = (
-        ranking == "Descriptor"
+        ranking in ("Grid", "Descriptor")
         or (
             ranking == "Similarity"
             and SIGN[score] == 1
@@ -381,6 +381,7 @@ def select(pair, ranking, score, percentage=None):
         data = ranked[method].head(n).copy()
 
         data["Rank"] = np.arange(1, len(data) + 1)
+        data["Population_Size"] = len(ranked[method])
 
         selected.append(data)
 
@@ -419,8 +420,27 @@ def labels(score):
     }
 
 
-# Use a common bandwidth for the two distributions.
-def draw(ax, frame, metric, score, balanced=False):
+
+def weighted_quantile(values, w, q):
+
+    order = np.argsort(values)
+
+    w = w[order] / w.sum()
+
+    cdf = np.cumsum(w) - 0.5 * w
+
+    return np.interp(q, cdf, values[order])
+
+
+# Use a common robust bandwidth without removing molecules.
+def draw(
+    ax,
+    frame,
+    metric,
+    score,
+    balanced=False,
+    full_range=False,
+):
 
     arrays = {}
 
@@ -437,8 +457,8 @@ def draw(ax, frame, metric, score, balanced=False):
 
     ax.set_xlabel(labels(score)[metric])
     ax.set_ylabel("Probability Density")
-    ax.set_ylim(bottom=0)
-    ax.grid(alpha=0.12)
+    ax.grid(alpha=0.16)
+    ax.set_axisbelow(True)
 
     if not arrays:
 
@@ -450,29 +470,46 @@ def draw(ax, frame, metric, score, balanced=False):
             transform=ax.transAxes,
         )
 
-        return
+        return False
 
     x_all = np.concatenate([
-        values for values, w in arrays.values()
+        v for v, w in arrays.values()
     ])
 
     w_all = np.concatenate([
         w / len(arrays)
-        for values, w in arrays.values()
+        for v, w in arrays.values()
     ])
 
-    mean = np.average(x_all, weights=w_all)
+    mu = np.average(
+        x_all,
+        weights=w_all,
+    )
 
     sigma = np.sqrt(
         np.average(
-            (x_all - mean) ** 2,
+            (x_all - mu)**2,
             weights=w_all,
         )
     )
 
-    bandwidth = sigma * (
-        1 / np.sum(w_all ** 2)
-    ) ** (-0.2)
+    q25, q75 = weighted_quantile(
+        x_all,
+        w_all,
+        [0.25, 0.75],
+    )
+
+    robust_sigma = (q75 - q25) / 1.349
+
+    scale = (
+        min(sigma, robust_sigma)
+        if robust_sigma > 0
+        else sigma
+    )
+
+    bandwidth = 0.9 * scale * (
+        1 / np.sum(w_all**2)
+    )**(-0.2)
 
     bounded = (
         metric == "Tanimoto"
@@ -482,23 +519,90 @@ def draw(ax, frame, metric, score, balanced=False):
         )
     )
 
+    padding = max(
+        4 * bandwidth,
+        1e-6,
+    )
+
+    full_lo = float(
+        x_all.min() - padding
+    )
+
+    full_hi = float(
+        x_all.max() + padding
+    )
+
+    focus_lo = full_lo
+    focus_hi = full_hi
+
+    zoom = False
+
+    # Provide readable views when extreme scores stretch the axis.
+    if metric in ("Grid", "Descriptor"):
+
+        limits = [
+            weighted_quantile(
+                v, w, [0.005, 0.995]
+            )
+            for v, w in arrays.values()
+        ]
+
+        lo = min(
+            q[0] for q in limits
+        ) - padding
+
+        hi = max(
+            q[1] for q in limits
+        ) + padding
+
+        if (full_hi - full_lo) > 3 * (hi - lo):
+
+            focus_lo = float(lo)
+            focus_hi = float(hi)
+
+            zoom = True
+
     if bounded:
 
-        x = np.linspace(0, 1, 600)
+        x = np.linspace(0, 1, 1200)
+
+        zoom = False
+
+    elif zoom and not full_range:
+
+        x = np.linspace(
+            focus_lo,
+            focus_hi,
+            1200,
+        )
+
+    elif zoom and full_range:
+
+        x = np.unique(
+            np.concatenate([
+                np.linspace(
+                    full_lo,
+                    full_hi,
+                    1200,
+                ),
+                np.linspace(
+                    focus_lo,
+                    focus_hi,
+                    1200,
+                ),
+            ])
+        )
 
     else:
 
-        padding = max(
-            4 * bandwidth,
-            0.05 * np.ptp(x_all),
-            0.001,
+        x = np.linspace(
+            full_lo,
+            full_hi,
+            1200,
         )
 
-        x = np.linspace(
-            x_all.min() - padding,
-            x_all.max() + padding,
-            600,
-        )
+    peak = 0.0
+    outside = []
 
     for method in METHODS:
 
@@ -507,7 +611,6 @@ def draw(ax, frame, metric, score, balanced=False):
             ax.plot(
                 [], [],
                 color=COLORS[method],
-                linestyle=STYLES[method],
                 label=f"{method} (n=0)",
             )
 
@@ -515,7 +618,39 @@ def draw(ax, frame, metric, score, balanced=False):
 
         values, w = arrays[method]
 
-        label = f"{method} (n={len(values):,})"
+        group = frame[
+            frame.Method == method
+        ]
+
+        if "Population_Size" in group.columns:
+
+            total = int(
+                group.groupby(
+                    "System"
+                )["Population_Size"].first().sum()
+            )
+
+        else:
+
+            total = len(values)
+
+        label = (
+            f"{method} "
+            f"(n={len(values):,}/{total:,})"
+        )
+
+        if zoom and not full_range:
+
+            count = int(
+                (
+                    (values < x[0])
+                    | (values > x[-1])
+                ).sum()
+            )
+
+            outside.append(
+                f"{method}: {count}"
+            )
 
         if (
             len(values) < 2
@@ -526,9 +661,8 @@ def draw(ax, frame, metric, score, balanced=False):
             ax.axvline(
                 values[0],
                 color=COLORS[method],
-                linestyle=STYLES[method],
-                linewidth=2,
-                label=label + "; constant",
+                linewidth=1.8,
+                label=label + " (point mass)",
             )
 
             continue
@@ -549,39 +683,84 @@ def draw(ax, frame, metric, score, balanced=False):
             bw_method=bandwidth / sd,
         )
 
-        density = kde(x)
+        y = kde(x)
 
-        # Reflect bounded similarity densities at 0 and 1.
+        # Boundary correction for bounded similarity scores.
         if bounded:
 
-            density += kde(-x) + kde(2 - x)
+            y += kde(-x) + kde(2 - x)
+
+        peak = max(
+            peak,
+            float(y.max()),
+        )
 
         ax.plot(
             x,
-            density,
+            y,
             color=COLORS[method],
-            linestyle=STYLES[method],
-            linewidth=2.2,
+            linewidth=1.8,
             label=label,
         )
 
-        order = np.argsort(values)
+        ax.fill_between(
+            x,
+            y,
+            color=COLORS[method],
+            alpha=0.15,
+        )
 
-        median = np.interp(
+        median = weighted_quantile(
+            values,
+            w,
             0.5,
-            np.cumsum(w[order]) - 0.5 * w[order],
-            values[order],
         )
 
         ax.axvline(
             median,
             color=COLORS[method],
             linestyle="--",
-            alpha=0.55,
-            linewidth=1,
+            linewidth=1.0,
+            alpha=0.85,
         )
 
-    ax.legend(frameon=False, fontsize=9)
+    # Scale the density axis using the actual KDE maximum.
+    if peak > 0:
+
+        ax.set_ylim(
+            0,
+            1.12 * peak,
+        )
+
+    else:
+
+        ax.set_ylim(0, 1)
+        ax.set_yticks([])
+
+    ax.set_xlim(
+        float(x[0]),
+        float(x[-1]),
+    )
+
+    ax.legend(
+        loc="best",
+        fontsize=9,
+    )
+
+    if zoom and not full_range:
+
+        ax.text(
+            0.5,
+            -0.19,
+            "Zoomed view; scores outside axis: "
+            + ", ".join(outside),
+            transform=ax.transAxes,
+            ha="center",
+            va="top",
+            fontsize=8,
+        )
+
+    return zoom
 
 
 def save(fig, path):
@@ -600,17 +779,53 @@ def save(fig, path):
     plt.close(fig)
 
 
-# Publication-style four-panel density plots.
-def density(frame, score, title, path, balanced=False):
 
-    fig, axes = plt.subplots(
-        2, 2,
-        figsize=(10.5, 8),
+# Generate one independent figure per score.
+def density(
+    frame,
+    score,
+    title,
+    path,
+    balanced=False,
+):
+
+    ranking = path.parent.name.removesuffix(
+        "_Ranked"
     )
 
-    for ax, metric in zip(axes.flat, METRICS):
+    metric_name = {
+        "Similarity": score,
+        "Grid": "Grid",
+        "Descriptor": "Descriptor",
+        "Tanimoto": "Tanimoto",
+    }
 
-        draw(
+    metrics = [ranking]
+
+    # Analyze the same similarity-ranked top-N molecules.
+    if (
+        ranking == "Similarity"
+        and path.name == f"Top_{TOP_N}_Matched"
+    ):
+
+        metrics = list(METRICS)
+
+    folder = path.parent / path.name
+
+    folder.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    for metric in metrics:
+
+        name = metric_name[metric]
+
+        fig, ax = plt.subplots(
+            figsize=(7.5, 4.8)
+        )
+
+        zoom = draw(
             ax,
             frame,
             metric,
@@ -618,9 +833,41 @@ def density(frame, score, title, path, balanced=False):
             balanced,
         )
 
-    fig.suptitle(title, fontsize=13)
+        ax.set_title(
+            f"{name} Score Distribution\n{title}",
+            fontsize=11,
+        )
 
-    save(fig, path)
+        save(
+            fig,
+            folder / f"{name}_KDE",
+        )
+
+        if zoom:
+
+            fig, ax = plt.subplots(
+                figsize=(7.5, 4.8)
+            )
+
+            draw(
+                ax,
+                frame,
+                metric,
+                score,
+                balanced,
+                full_range=True,
+            )
+
+            ax.set_title(
+                f"{name} Score Distribution (Full Range)\n"
+                f"{title}",
+                fontsize=11,
+            )
+
+            save(
+                fig,
+                folder / f"{name}_KDE_Full_Range",
+            )
 
 
 def mw_plot(frame, score, path, balanced=False):
@@ -682,19 +929,20 @@ def selections():
 
     for ranking in (
         "Similarity",
+        "Grid",
         "Descriptor",
         "Tanimoto",
     ):
 
-        if ranking != "Tanimoto":
+        percentages = PCTS if ranking != "Tanimoto" else [100]
 
-            for pct in PCTS:
+        for pct in percentages:
 
-                yield (
-                    ranking,
-                    f"Top_{pct}_Percent",
-                    pct,
-                )
+            yield (
+                ranking,
+                f"Top_{pct}_Percent",
+                pct,
+            )
 
         yield (
             ranking,
