@@ -157,6 +157,53 @@ if [[ "$n" -lt "$workers" ]]; then
 
 fi
 
+# Run directly within an existing Slurm allocation.
+if [[ "${RUN_INTERACTIVE:-0}" == 1 ]]; then
+
+    [[ -n "${SLURM_JOB_ID:-}" ]] || {
+        echo "An interactive Slurm allocation is required." >&2
+        exit 1
+    }
+
+    allocated="${SLURM_CPUS_PER_TASK:-1}"
+
+    available=$(
+        "$ANALYSIS_PYTHON" -c             'import os; print(len(os.sched_getaffinity(0)))'
+    )
+
+    [[ "$allocated" =~ ^[0-9]+$ ]]
+    [[ "$allocated" -ge 1 ]]
+    [[ "$available" -ge 1 ]]
+
+    if [[ "$slots" -gt "$allocated" ]]; then
+        slots="$allocated"
+    fi
+
+    if [[ "$slots" -gt "$available" ]]; then
+        slots="$available"
+    fi
+
+    logfile="$queue/Interactive.${SLURM_JOB_ID}.log"
+
+    echo "Execution mode: INTERACTIVE"
+    echo "Allocation: $SLURM_JOB_ID"
+    echo "Node: $(hostname)"
+    echo "Calculations: $n"
+    echo "Concurrent workers: $slots"
+    echo "Queue: $queue"
+    echo "Log: $logfile"
+
+    SLURM_SUBMIT_DIR="$ROOT" \
+    SLURM_CPUS_PER_TASK="$slots" \
+        bash "$SCRIPT_ROOT/run_packed.slurm" \
+        "$action" "$queue" 2>&1 | tee "$logfile"
+
+    echo "Interactive execution completed."
+
+    exit 0
+
+fi
+
 job=$(sbatch --parsable \
     --chdir="$ROOT" \
     --job-name="DRef_${action}" \

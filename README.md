@@ -57,3 +57,45 @@ system and method, selected by the respective similarity score.
 - zzz.analysis: Preparation and benchmarking analyses.
 
 Generated data are excluded from version control.
+
+### Multi-system analysis protocol
+
+Analysis requires all three independent full-reference
+rescoring calculations to be complete.
+
+Molecules are joined using their unique rescoring identifiers.
+Similarity, Grid, Descriptor, Tanimoto and molecular weight
+are extracted from native DOCK MOL2 annotations.
+
+Similarity-ranked and Descriptor-ranked populations are
+analyzed at 20%, 40%, 60% and 100%, together with matched
+top-100 selections. Tanimoto-ranked top-100 populations
+are also evaluated.
+
+Individual results are stored in:
+
+    zzz.analysis/Individual/SYSTEM/SCORE/
+
+Cross-system results are stored separately in:
+
+    zzz.analysis/Combined/HMS/
+    zzz.analysis/Combined/FMS/
+    zzz.analysis/Combined/VOL/
+
+Cross-system KDEs assign equal weight to contributing systems.
+Matched selections contain the same number of molecules
+from DRef and WRef within each system.
+
+Positive favorable differences indicate better DRef performance
+in paired system-level median comparisons.
+
+Validate and execute analysis from the project root:
+
+    bash 004.analysis.sh 2GQG --validate-only
+    bash 004.analysis.sh 2GQG
+    bash 004.analysis.sh all --validate-only
+    bash 004.analysis.sh all
+
+All figures are saved in PDF and PNG formats.
+Growth trees remain available for provenance but are not
+used in the comparative scoring analysis.
